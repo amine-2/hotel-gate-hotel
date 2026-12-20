@@ -1,6 +1,6 @@
 import { supabase } from "../supabase";
 
-// 🔥 role priority order
+// Role priority order
 const ROLE_ORDER = {
   owner: 1,
   website_admin: 2,
@@ -10,7 +10,7 @@ const ROLE_ORDER = {
 };
 
 export async function getEmployees(hotelId) {
-  // 1. fetch profiles
+  // 1. Fetch non-deleted profiles for this hotel
   const { data: profiles, error: profileError } = await supabase
     .from("profiles")
     .select(`
@@ -20,9 +20,10 @@ export async function getEmployees(hotelId) {
       status,
       role
     `)
-    .eq("hotel_id", hotelId);
+    .eq("hotel_id", hotelId)
+    .neq("status", "deleted");
 
-  // 2. fetch roles
+  // 2. Fetch roles
   const { data: roles, error: roleError } = await supabase
     .from("roles")
     .select(`
@@ -39,14 +40,13 @@ export async function getEmployees(hotelId) {
     return [];
   }
 
-  // 3. role map (value → role object)
+  // 3. Role map
   const roleMap = Object.fromEntries(
     roles.map((r) => [r.value, r])
   );
 
-  // 4. enrich data
+  // 4. Enrich data
   const enriched = profiles.map((emp) => {
-    // avatar conversion
     let avatarUrl = emp.avatar_url;
 
     const isAlreadyUrl = avatarUrl?.startsWith("http");
@@ -67,13 +67,10 @@ export async function getEmployees(hotelId) {
     };
   });
 
-  // 5. final sort (role priority → name)
+  // 5. Sort by role priority, then name
   return enriched.sort((a, b) => {
-    const aRole = a.role;
-    const bRole = b.role;
-
-    const aRank = ROLE_ORDER[aRole] ?? 999;
-    const bRank = ROLE_ORDER[bRole] ?? 999;
+    const aRank = ROLE_ORDER[a.role] ?? 999;
+    const bRank = ROLE_ORDER[b.role] ?? 999;
 
     if (aRank !== bRank) {
       return aRank - bRank;

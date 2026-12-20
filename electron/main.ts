@@ -126,33 +126,37 @@ function createWindow() {
   log("Creating BrowserWindow...");
 
   win = new BrowserWindow({
-    icon: path.join(process.env.VITE_PUBLIC!, "logo.png"),
-
+    icon: path.join(process.env.VITE_PUBLIC!, "icon.png"),
     autoHideMenuBar: true,
+
+    show: false,
 
     webPreferences: {
       preload: path.join(__dirname, "preload.mjs"),
-      devTools: true,
     },
   });
 
-  win.maximize();
+  // Open maximized without showing the resize animation
+  win.once("ready-to-show", () => {
+    win?.maximize();
+    win?.show();
+  });
 
   win.webContents.on("did-finish-load", () => {
     log("[Window] did-finish-load");
 
-    win?.webContents.send("main-process-message", new Date().toLocaleString());
+    win?.webContents.send(
+      "main-process-message",
+      new Date().toLocaleString(),
+    );
   });
 
   win.webContents.on(
     "did-fail-load",
     (_event, errorCode, errorDescription, validatedURL) => {
       log("[Window] DID FAIL LOAD");
-
       log("errorCode:", errorCode);
-
       log("errorDescription:", errorDescription);
-
       log("validatedURL:", validatedURL);
     },
   );
@@ -173,57 +177,43 @@ function createWindow() {
     },
   );
 
-  /* =======================================================
-     DEVELOPMENT
-     ======================================================= */
-
   if (VITE_DEV_SERVER_URL) {
     log("[Window] Development mode");
-
     log("[Window] Loading:", VITE_DEV_SERVER_URL);
 
     win.loadURL(VITE_DEV_SERVER_URL);
 
-    win.webContents.openDevTools();
+    // =====================================================
+    // DEVTOOLS - COMMENT THIS BLOCK OUT BEFORE BUILD
+    // =====================================================
+    win.webContents.openDevTools({ mode: "detach" });
+    // =====================================================
+
   } else {
-    /* =======================================================
-     PRODUCTION
-     ======================================================= */
     const indexPath = path.join(RENDERER_DIST, "index.html");
 
     log("========== PRODUCTION PATH ==========");
-
     log("APP_ROOT:", process.env.APP_ROOT);
-
     log("__dirname:", __dirname);
-
     log("RENDERER_DIST:", RENDERER_DIST);
-
     log("indexPath:", indexPath);
-
     log("index exists:", fs.existsSync(indexPath));
-
     log("=====================================");
 
     if (!fs.existsSync(indexPath)) {
       log("[ERROR] index.html DOES NOT EXIST");
-
       return;
     }
 
     log("[Window] Loading production index...");
 
-    win
-      .loadFile(indexPath)
+    win.loadFile(indexPath)
       .then(() => {
         log("[Window] loadFile() succeeded");
       })
       .catch((error) => {
         log("[Window] loadFile() FAILED:", error?.message || error);
       });
-
-    // Keep this for debugging the installed application.
-    win.webContents.openDevTools();
   }
 }
 

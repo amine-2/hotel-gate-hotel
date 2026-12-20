@@ -44,13 +44,13 @@ export default function Login() {
   }
 
   return (
-    <div className="flex items-center justify-center h-screen bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
+    <div className="w-screen flex items-center justify-center h-screen bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
       <form
         onSubmit={handleLogin}
-        className="bg-white dark:bg-zinc-800 p-8 rounded-xl shadow-lg w-[45vw] h-[50vh] flex flex-col items-center justify-center"
+        className="bg-white z-10 dark:bg-zinc-800 p-8 rounded-xl shadow-lg w-[45vw] h-[50vh] flex flex-col items-center justify-center"
       >
         <h2 className="text-2xl font-bold mb-6 text-center">
-          HOTEL GATE Global
+          HOTEL GATES HOTEL
         </h2>
 
         {error && <p className="text-red-500 mb-3">{error}</p>}

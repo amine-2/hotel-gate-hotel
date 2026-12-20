@@ -1,14 +1,13 @@
 import { supabase } from "../supabase";
 
 export async function deleteEmployee(id) {
-  // 🔥 delete profile
   const { error } = await supabase
     .from("profiles")
-    .delete()
+    .update({
+      status: "deleted",
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", id);
 
   if (error) throw error;
-
-  // ⚠️ NOTE:
-  // this does NOT delete auth user yet
 }

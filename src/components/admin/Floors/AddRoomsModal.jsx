@@ -238,7 +238,7 @@ export default function AddRoomsModal({
           {/* Range */}
           {mode === "range" && (
             <div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3 z-200">
                 <div>
                   <label className="mb-1 block text-sm text-gray-600 dark:text-gray-400 ">
                     From

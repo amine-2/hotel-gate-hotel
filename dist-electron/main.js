@@ -15641,17 +15641,23 @@ let win = null;
 function createWindow() {
   log("Creating BrowserWindow...");
   win = new BrowserWindow({
-    icon: path.join(process.env.VITE_PUBLIC, "logo.png"),
+    icon: path.join(process.env.VITE_PUBLIC, "icon.png"),
     autoHideMenuBar: true,
+    show: false,
     webPreferences: {
-      preload: path.join(__dirname$1, "preload.mjs"),
-      devTools: true
+      preload: path.join(__dirname$1, "preload.mjs")
     }
   });
-  win.maximize();
+  win.once("ready-to-show", () => {
+    win?.maximize();
+    win?.show();
+  });
   win.webContents.on("did-finish-load", () => {
     log("[Window] did-finish-load");
-    win?.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
+    win?.webContents.send(
+      "main-process-message",
+      (/* @__PURE__ */ new Date()).toLocaleString()
+    );
   });
   win.webContents.on(
     "did-fail-load",
@@ -15680,7 +15686,7 @@ function createWindow() {
     log("[Window] Development mode");
     log("[Window] Loading:", VITE_DEV_SERVER_URL);
     win.loadURL(VITE_DEV_SERVER_URL);
-    win.webContents.openDevTools();
+    win.webContents.openDevTools({ mode: "detach" });
   } else {
     const indexPath = path.join(RENDERER_DIST, "index.html");
     log("========== PRODUCTION PATH ==========");
@@ -15700,7 +15706,6 @@ function createWindow() {
     }).catch((error2) => {
       log("[Window] loadFile() FAILED:", error2?.message || error2);
     });
-    win.webContents.openDevTools();
   }
 }
 ipcMain.handle("updater:check", async () => {

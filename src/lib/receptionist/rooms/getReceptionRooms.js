@@ -1,3 +1,4 @@
+
 import { supabase } from "../../supabase";
 
 export async function getReceptionRooms(hotelId) {
@@ -79,7 +80,7 @@ export async function getReceptionRooms(hotelId) {
   }
 
   /*
-   * Get the bookings belonging to those stays.
+   * Get unique booking IDs belonging to those stays.
    */
   const bookingIds = [
     ...new Set(
@@ -89,53 +90,58 @@ export async function getReceptionRooms(hotelId) {
     ),
   ];
 
+  /*
+   * Fetch bookings in batches to avoid oversized requests.
+   */
   let bookings = [];
 
   if (bookingIds.length > 0) {
-    const {
-      data: bookingData,
-      error: bookingsError,
-    } = await supabase
-      .from("bookings")
-      .select(`
-        id,
-        room_id,
-        check_in_date,
-        check_out_date,
-        status,
-        name,
-        email,
-        phone,
-        price_per_night,
-        discount,
-        total_price,
-        payment_method,
-        channel
-      `)
-      .in("id", bookingIds);
+    const batchSize = 200;
 
-    if (bookingsError) {
-      console.error(
-        "getReceptionRooms - bookings:",
-        bookingsError
-      );
+    for (let i = 0; i < bookingIds.length; i += batchSize) {
+      const batch = bookingIds.slice(i, i + batchSize);
 
-      return {
-        data: [],
-        error: bookingsError,
-      };
+      const { data: bookingData, error: bookingsError } = await supabase
+        .from("bookings")
+        .select(`
+          id,
+          room_id,
+          check_in_date,
+          check_out_date,
+          status,
+          name,
+          email,
+          phone,
+          price_per_night,
+          discount,
+          total_price,
+          payment_method,
+          channel
+        `)
+        .in("id", batch);
+
+      if (bookingsError) {
+        console.error("[Reception Rooms] Bookings batch error:", {
+          message: bookingsError.message,
+          code: bookingsError.code,
+          details: bookingsError.details,
+          hint: bookingsError.hint,
+          batchSize: batch.length,
+          batch,
+        });
+
+        return {
+          data: [],
+          error: bookingsError,
+        };
+      }
+
+      bookings.push(...(bookingData || []));
     }
-
-    bookings = bookingData || [];
   }
 
   /*
    * Current date in the hotel's timezone.
-   *
-   * Hotel Gates uses Africa/Algiers for booking dates.
-   *
-   * We only need the calendar date here because
-   * check_in_date / check_out_date represent hotel stay dates.
    */
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Algiers",
@@ -145,21 +151,7 @@ export async function getReceptionRooms(hotelId) {
   }).format(new Date());
 
   /*
-   * A reservation affects the current room board only when
-   * today falls inside the booking period:
-   *
-   * check_in_date <= today
-   * AND
-   * today < check_out_date
-   *
-   * Example:
-   *
-   * Sep 20 -> Sep 25
-   *
-   * Sep 19  = Available
-   * Sep 20  = Reserved
-   * Sep 24  = Reserved
-   * Sep 25  = Available
+   * Check whether a reservation is active today.
    */
   const isReservationActiveToday = (booking) => {
     if (!booking?.check_in_date || !booking?.check_out_date) {
